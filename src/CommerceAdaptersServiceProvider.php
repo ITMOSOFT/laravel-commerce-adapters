@@ -11,6 +11,7 @@ use ItmoSoft\CommerceAdapters\Models\CatalogProductVariant;
 use ItmoSoft\CommerceAdapters\Services\CartInventoryAdapter;
 use ItmoSoft\CommerceAdapters\Services\CartPricingAdapter;
 use ItmoSoft\CommerceAdapters\Services\CheckoutOrderAdapter;
+use ItmoSoft\CommerceAdapters\Services\CheckoutPaymentOrchestrator;
 use ItmoSoft\CommerceAdapters\Services\CheckoutPromotionAdapter;
 use ItmoSoft\CommerceAdapters\Services\CheckoutShippingAdapter;
 use ItmoSoft\CommerceAdapters\Services\CheckoutTaxAdapter;
@@ -35,6 +36,7 @@ class CommerceAdaptersServiceProvider extends ServiceProvider
             CheckoutShippingAdapter::class => 'checkout-shipping',
             CheckoutPromotionAdapter::class => 'checkout-promotions',
             CheckoutOrderAdapter::class => 'checkout-orders',
+            CheckoutPaymentOrchestrator::class => 'checkout-payments',
             PaymentOrderAdapter::class => 'payment-orders',
             InventoryOrderAdapter::class => 'inventory-orders',
         ] as $class => $alias) {
@@ -43,16 +45,12 @@ class CommerceAdaptersServiceProvider extends ServiceProvider
         }
 
         if (config('itmosoft-commerce-adapters.product_catalog_variants.enabled', true)) {
-            // Provider registration completes before providers are booted.
-            // Route Catalog products to the shared Catalog-backed variant model.
             $productModel = config('product-catalog.models.product', \ItmoSoft\ProductCatalog\Models\Product::class);
             config()->set('product-variants.models.by_product.'.$productModel, CatalogProductVariant::class);
             config()->set('product-catalog.models.variant', CatalogProductVariant::class);
-
             if (! config('itmosoft-commerce-adapters.product_catalog_variants.standalone_models_enabled', false)) {
                 config()->set('product-variants.migrations.enabled', false);
             }
-
             $this->app->singleton(ProductCatalogVariantAdapter::class);
             $this->app->alias(ProductCatalogVariantAdapter::class, 'itmosoft.commerce-adapters.product-catalog-variants');
         }
@@ -66,7 +64,6 @@ class CommerceAdaptersServiceProvider extends ServiceProvider
 
         if (config('itmosoft-commerce-adapters.product_catalog_variants.enabled', true)) {
             $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
             if ($this->app->runningInConsole()) {
                 $this->commands([ImportLegacyProductVariants::class]);
             }
